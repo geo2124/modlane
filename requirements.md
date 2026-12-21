@@ -26,6 +26,13 @@ Create a professional, easy-to-read marketing website prototype for Modlane Solu
 - Use the supplied Modlane Solutions logo as provided.
 - Responsive desktop, tablet, and mobile layouts with readable navigation, hierarchy, and contrast.
 
+## Navigation system
+
+- Use four professional top-level categories: Services, Vescio solutions, Our approach, and Packages.
+- Organize destinations into topic groups with descriptive second-level links, keeping the information hierarchy scannable and business-focused.
+- Use polished grouped mega menus on desktop and nested accordion groups in the mobile menu.
+- Support keyboard-accessible controls, visible focus states, Escape dismissal, and click-away dismissal. Navigation destinations remain in-page anchors; selecting a Nexus license also updates its local detail panel.
+
 ## Prototype boundaries
 
 - This is a UI/UX and frontend prototype populated with mock presentation content.

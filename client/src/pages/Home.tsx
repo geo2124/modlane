@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -24,12 +24,6 @@ import {
   X,
 } from "lucide-react";
 
-const navItems = [
-  { label: "What we do", href: "#services" },
-  { label: "Vescio solutions", href: "#vescio" },
-  { label: "How we work", href: "#approach" },
-  { label: "Packages", href: "#packages" },
-];
 
 const licenseContent = {
   pro: {
@@ -57,6 +51,97 @@ const licenseContent = {
 
 type LicenseKey = keyof typeof licenseContent;
 
+type NavMenuKey = "services" | "solutions" | "approach" | "packages";
+type NavLinkItem = { label: string; description: string; href: string; license?: LicenseKey };
+type NavGroup = { id: string; title: string; links: NavLinkItem[] };
+type NavMenu = {
+  key: NavMenuKey;
+  label: string;
+  kicker: string;
+  title: string;
+  description: string;
+  groups: NavGroup[];
+};
+
+const navMenus: NavMenu[] = [
+  {
+    key: "services",
+    label: "Services",
+    kicker: "STRATEGY × BUSINESS × GROWTH",
+    title: "Find the right lever.",
+    description: "Clear advice and practical expertise, connected to the way your business works.",
+    groups: [
+      { id: "services-advisory", title: "Advisory", links: [
+        { label: "Business strategy", description: "Profile, priorities and direction", href: "#service-strategy" },
+        { label: "Technology & operations", description: "Systems and processes that fit", href: "#service-technology" },
+        { label: "Marketing & growth", description: "Brand, audience and momentum", href: "#service-marketing" },
+      ] },
+      { id: "services-insight", title: "Insight & innovation", links: [
+        { label: "Data analysis", description: "Find meaning in business data", href: "#insight-analysis" },
+        { label: "Business problem solving", description: "Explore a specific challenge", href: "#insight-solving" },
+        { label: "Virtual R&D", description: "Investigate what could be next", href: "#virtual-rd" },
+      ] },
+    ],
+  },
+  {
+    key: "solutions",
+    label: "Vescio solutions",
+    kicker: "SOFTWARE × AI × OPERATIONS",
+    title: "Technology with a purpose.",
+    description: "Explore Vescio products and tailored technology, then find the fit through discovery.",
+    groups: [
+      { id: "solutions-nexus", title: "Nexus ERP", links: [
+        { label: "Nexus PRO", description: "Complete ERP foundation", href: "#vescio", license: "pro" },
+        { label: "Nexus Finance", description: "AI-powered accounting · included in PRO", href: "#vescio", license: "finance" },
+        { label: "Nexus Vertical", description: "Industry-specific ERP, when available", href: "#vescio", license: "vertical" },
+      ] },
+      { id: "solutions-industry", title: "Industry software", links: [
+        { label: "Vescio Vector", description: "Sports academies & schools", href: "#vector" },
+      ] },
+      { id: "solutions-intelligence", title: "Applied intelligence", links: [
+        { label: "Agentic AI teams", description: "Deterministic, workflow-specific assistants", href: "#ai" },
+        { label: "Data & business solvers", description: "Analysis shaped around your needs", href: "#insight-analysis" },
+        { label: "Virtual R&D", description: "Explore a bespoke idea", href: "#virtual-rd" },
+      ] },
+    ],
+  },
+  {
+    key: "approach",
+    label: "Our approach",
+    kicker: "LISTEN × PROFILE × BUILD",
+    title: "Start with clarity.",
+    description: "A considered process that begins with your business—not a preselected product.",
+    groups: [
+      { id: "approach-discovery", title: "Understand the business", links: [
+        { label: "Discovery conversations", description: "Meet, listen and get context", href: "#discovery" },
+        { label: "Business profile", description: "Map needs and constraints", href: "#profile" },
+      ] },
+      { id: "approach-delivery", title: "Find the right next step", links: [
+        { label: "Recommendations", description: "Practical options, clearly explained", href: "#recommendations" },
+        { label: "Tailored solutions", description: "Build and grow around the plan", href: "#delivery" },
+      ] },
+    ],
+  },
+  {
+    key: "packages",
+    label: "Packages",
+    kicker: "CLARIFY × CONNECT × CREATE",
+    title: "A starting point, not a box.",
+    description: "Illustrative pathways with scope shaped around your priorities after discovery.",
+    groups: [
+      { id: "packages-consultancy", title: "Consultancy", links: [
+        { label: "Business Clarity", description: "Profile, priorities and next steps", href: "#package-clarity" },
+      ] },
+      { id: "packages-growth", title: "Connected growth", links: [
+        { label: "Systems & Growth", description: "Align operations, technology and marketing", href: "#package-systems" },
+      ] },
+      { id: "packages-innovation", title: "Bespoke innovation", links: [
+        { label: "Tailored Innovation", description: "AI, data and virtual R&D pathways", href: "#package-innovation" },
+      ] },
+    ],
+  },
+];
+
 function ArrowLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a className="text-link" href={href}>
@@ -67,11 +152,40 @@ function ArrowLink({ href, children }: { href: string; children: React.ReactNode
 
 export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openNavMenu, setOpenNavMenu] = useState<NavMenuKey | null>(null);
+  const [expandedMobileGroup, setExpandedMobileGroup] = useState<string | null>("services-advisory");
   const [activeLicense, setActiveLicense] = useState<LicenseKey>("pro");
+  const headerRef = useRef<HTMLElement | null>(null);
   const selectedLicense = licenseContent[activeLicense];
   const LicenseIcon = selectedLicense.icon;
 
-  const closeMenu = () => setMobileOpen(false);
+  const closeMenu = () => {
+    setMobileOpen(false);
+    setOpenNavMenu(null);
+  };
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) closeMenu();
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMenu();
+        document.querySelector<HTMLButtonElement>(".mobile-menu-toggle")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const toggleMobileMenu = () => {
+    setMobileOpen((open) => !open);
+    setOpenNavMenu(null);
+  };
 
   return (
     <div className="site-shell">
@@ -83,7 +197,7 @@ export default function Home() {
         </div>
       </div>
 
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <div className="header-inner">
           <a className="brand" href="#top" aria-label="Modlane Solutions home" onClick={closeMenu}>
             <img src="/assets/modlane-logo.png" alt="Modlane Solutions" />
@@ -94,17 +208,78 @@ export default function Home() {
             aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={mobileOpen}
             aria-controls="primary-navigation"
-            onClick={() => setMobileOpen((open) => !open)}
+            onClick={toggleMobileMenu}
           >
             {mobileOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
           <nav id="primary-navigation" className={`primary-nav${mobileOpen ? " is-open" : ""}`} aria-label="Main navigation">
             <div className="nav-links">
-              {navItems.map((item) => (
-                <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>
+              {navMenus.map((menu) => (
+                <div key={menu.key} className={`nav-item${openNavMenu === menu.key ? " is-open" : ""}`}>
+                  <button
+                    className="nav-trigger"
+                    type="button"
+                    aria-expanded={openNavMenu === menu.key}
+                    aria-controls={`mega-menu-${menu.key}`}
+                    data-nav-key={menu.key}
+                    onClick={() => {
+                      setOpenNavMenu((current) => current === menu.key ? null : menu.key);
+                      setExpandedMobileGroup(menu.groups[0]?.id ?? null);
+                    }}
+                  >
+                    {menu.label}<ChevronDown size={13} aria-hidden="true" />
+                  </button>
+                  <div className="mega-menu" id={`mega-menu-${menu.key}`}>
+                    <div className="mega-menu-copy">
+                      <span className="mega-kicker">{menu.kicker}</span>
+                      <h2>{menu.title}</h2>
+                      <p>{menu.description}</p>
+                      <span className="mega-menu-index">MODLANE / {String(navMenus.findIndex((item) => item.key === menu.key) + 1).padStart(2, "0")}</span>
+                    </div>
+                    <div className="mega-menu-groups">
+                      {menu.groups.map((group) => (
+                        <section key={group.id} className={`mega-group${expandedMobileGroup === group.id ? " is-expanded" : ""}`}>
+                          <h3 className="mega-group-title">{group.title}<span /></h3>
+                          <button
+                            className="mobile-group-toggle"
+                            type="button"
+                            aria-expanded={expandedMobileGroup === group.id}
+                            aria-controls={`group-links-${group.id}`}
+                            onClick={() => setExpandedMobileGroup((current) => current === group.id ? null : group.id)}
+                          >
+                            {group.title}<ChevronDown size={14} aria-hidden="true" />
+                          </button>
+                          <div className="mega-group-links" id={`group-links-${group.id}`}>
+                            {group.links.map((link) => (
+                              <a
+                                key={link.label}
+                                className="mega-menu-link"
+                                href={link.href}
+                                onClick={() => {
+                                  if (link.license) setActiveLicense(link.license);
+                                  closeMenu();
+                                }}
+                              >
+                                <span><strong>{link.label}</strong><small>{link.description}</small></span>
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                              </a>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                    <aside className="mega-feature">
+                      <span className="mega-feature-label"><span /> A THOUGHTFUL FIRST STEP</span>
+                      <div className="mega-feature-seal"><span>FIRST</span><strong>20</strong><span>CLIENTS</span></div>
+                      <h3>Complimentary consultancy.</h3>
+                      <p>For the first 20 Modlane clients. Start with a clear view of your needs and next move.</p>
+                      <a href="#first-20" onClick={closeMenu}>Explore the offer <ArrowRight size={14} /></a>
+                    </aside>
+                  </div>
+                </div>
               ))}
             </div>
-            <a className="button button-small button-blue" href="#first-20" onClick={closeMenu}>
+            <a className="button button-small button-blue nav-cta" href="#first-20" onClick={closeMenu}>
               Start with a conversation <ArrowUpRight size={15} />
             </a>
           </nav>
@@ -202,21 +377,21 @@ export default function Home() {
             <p>From the big business question to the detail of how work gets done, we help you choose where to focus—and turn that focus into action.</p>
           </div>
           <div className="service-cards">
-            <article className="service-card service-card-featured">
+            <article className="service-card service-card-featured" id="service-strategy">
               <div className="service-top"><span className="service-icon"><Compass size={22} /></span><span className="service-number">01</span></div>
               <span className="card-overline">DIRECTION</span><h3>Strategy &amp; business clarity</h3>
               <p>Understand what is getting in the way, where the real opportunity sits, and what a practical next step looks like.</p>
               <div className="service-tags"><span>Business profiling</span><span>Needs assessment</span><span>Technology roadmap</span></div>
               <ArrowLink href="#approach">Start with the picture</ArrowLink>
             </article>
-            <article className="service-card">
+            <article className="service-card" id="service-technology">
               <div className="service-top"><span className="service-icon service-icon-blue"><Cpu size={22} /></span><span className="service-number">02</span></div>
               <span className="card-overline">CAPABILITY</span><h3>Technology &amp; operations</h3>
               <p>Make systems, data and emerging AI work for your people and processes—not the other way around.</p>
               <div className="service-tags"><span>Business systems</span><span>AI workflows</span><span>Virtual R&amp;D</span></div>
               <ArrowLink href="#vescio">Explore Vescio solutions</ArrowLink>
             </article>
-            <article className="service-card">
+            <article className="service-card" id="service-marketing">
               <div className="service-top"><span className="service-icon service-icon-teal"><Target size={22} /></span><span className="service-number">03</span></div>
               <span className="card-overline">MOMENTUM</span><h3>Marketing &amp; growth</h3>
               <p>Connect your brand, audience and channels to a sharper story and a more intentional growth plan.</p>
@@ -240,12 +415,12 @@ export default function Home() {
                 <p className="product-description">A connected ERP suite, with a foundation for your finances and an industry-specific path where it fits.</p>
                 <div className="license-tabs" role="tablist" aria-label="Nexus license overview">
                   {Object.entries(licenseContent).map(([key, item]) => (
-                    <button key={key} id={`tab-${key}`} className={`license-tab${activeLicense === key ? " is-active" : ""}`} type="button" role="tab" aria-selected={activeLicense === key} aria-controls="license-detail" onClick={() => setActiveLicense(key as LicenseKey)}>
+                    <button key={key} id={`nexus-${key}`} className={`license-tab${activeLicense === key ? " is-active" : ""}`} type="button" role="tab" aria-selected={activeLicense === key} aria-controls="license-detail" onClick={() => setActiveLicense(key as LicenseKey)}>
                       <span>{item.title}</span>{key === "finance" && <small>INCLUDED IN PRO</small>}
                     </button>
                   ))}
                 </div>
-                <div className="license-detail" id="license-detail" role="tabpanel" aria-labelledby={`tab-${activeLicense}`}>
+                <div className="license-detail" id="license-detail" role="tabpanel" aria-labelledby={`nexus-${activeLicense}`}>
                   <div className="license-detail-top"><span className="license-detail-icon"><LicenseIcon size={20} /></span><span className="micro-label">{selectedLicense.eyebrow}</span></div>
                   <h4>{selectedLicense.title}</h4><p>{selectedLicense.copy}</p>
                   <ul>{selectedLicense.points.map((point) => <li key={point}><Check size={14} />{point}</li>)}</ul>
@@ -253,7 +428,7 @@ export default function Home() {
                 <div className="nexus-footer"><span>Three paths. One considered fit.</span><span className="tiny-orbit"><Orbit size={16} /></span></div>
               </article>
 
-              <article className="vector-panel">
+              <article className="vector-panel" id="vector">
                 <div className="vector-graphic" aria-hidden="true">
                   <div className="vector-circle vector-circle-one" /><div className="vector-circle vector-circle-two" />
                   <div className="vector-logo"><span className="vector-logo-mark"><GraduationCap size={24} /></span><span>VESCIO <b>VECTOR</b></span></div>
@@ -302,9 +477,9 @@ export default function Home() {
           <div className="capabilities-inner section-wrap">
             <div className="capability-lead"><span className="eyebrow"><span className="eyebrow-line" />More ways to move forward</span><h2>Bring us the<br /><em>hard questions.</em></h2><p>Some of the most valuable work starts with a challenge that does not fit neatly in a product box.</p></div>
             <div className="capability-list">
-              <article className="capability-item"><span className="capability-icon"><BarChart3 size={20} /></span><div><h3>Data analysis</h3><p>Turn business data into a clearer view of performance, patterns and possible action.</p></div><ArrowUpRight size={16} /></article>
-              <article className="capability-item"><span className="capability-icon"><Target size={20} /></span><div><h3>Business problem solvers</h3><p>Explore practical, specific solutions to the operational challenges your team is facing.</p></div><ArrowUpRight size={16} /></article>
-              <article className="capability-item"><span className="capability-icon"><Sparkles size={20} /></span><div><h3>Virtual R&amp;D</h3><p>Investigate new ideas, test possibilities and create a thoughtful path from question to concept.</p></div><ArrowUpRight size={16} /></article>
+              <article className="capability-item" id="insight-analysis"><span className="capability-icon"><BarChart3 size={20} /></span><div><h3>Data analysis</h3><p>Turn business data into a clearer view of performance, patterns and possible action.</p></div><ArrowUpRight size={16} /></article>
+              <article className="capability-item" id="insight-solving"><span className="capability-icon"><Target size={20} /></span><div><h3>Business problem solvers</h3><p>Explore practical, specific solutions to the operational challenges your team is facing.</p></div><ArrowUpRight size={16} /></article>
+              <article className="capability-item" id="virtual-rd"><span className="capability-icon"><Sparkles size={20} /></span><div><h3>Virtual R&amp;D</h3><p>Investigate new ideas, test possibilities and create a thoughtful path from question to concept.</p></div><ArrowUpRight size={16} /></article>
               <article className="capability-item"><span className="capability-icon"><Target size={20} /></span><div><h3>Marketing direction</h3><p>Build a more joined-up brand and marketing approach around your audience and goals.</p></div><ArrowUpRight size={16} /></article>
             </div>
           </div>
@@ -316,10 +491,10 @@ export default function Home() {
             <p>No off-the-shelf answer to a business we have not understood. We work with you to create the profile, identify the need and find the right next move.</p>
           </div>
           <div className="approach-steps">
-            <article className="approach-step"><span className="step-number">01</span><span className="step-icon"><Search size={19} /></span><span className="card-overline">LISTEN</span><h3>Meet &amp; understand</h3><p>Through focused meetings and communication, we learn how your business works and what matters to your team.</p><span className="step-connector" /></article>
-            <article className="approach-step"><span className="step-number">02</span><span className="step-icon"><Compass size={19} /></span><span className="card-overline">PROFILE</span><h3>Map the opportunity</h3><p>We shape a clear picture of your business, needs, constraints and possibilities.</p><span className="step-connector" /></article>
-            <article className="approach-step"><span className="step-number">03</span><span className="step-icon"><Orbit size={19} /></span><span className="card-overline">RECOMMEND</span><h3>Choose the right move</h3><p>We share practical recommendations—from a product fit to a strategic or tailored solution.</p><span className="step-connector" /></article>
-            <article className="approach-step"><span className="step-number">04</span><span className="step-icon"><ArrowUpRight size={19} /></span><span className="card-overline">BUILD &amp; GROW</span><h3>Put the plan to work</h3><p>If you choose to proceed, we help develop and implement a solution shaped around your business.</p></article>
+            <article className="approach-step" id="discovery"><span className="step-number">01</span><span className="step-icon"><Search size={19} /></span><span className="card-overline">LISTEN</span><h3>Meet &amp; understand</h3><p>Through focused meetings and communication, we learn how your business works and what matters to your team.</p><span className="step-connector" /></article>
+            <article className="approach-step" id="profile"><span className="step-number">02</span><span className="step-icon"><Compass size={19} /></span><span className="card-overline">PROFILE</span><h3>Map the opportunity</h3><p>We shape a clear picture of your business, needs, constraints and possibilities.</p><span className="step-connector" /></article>
+            <article className="approach-step" id="recommendations"><span className="step-number">03</span><span className="step-icon"><Orbit size={19} /></span><span className="card-overline">RECOMMEND</span><h3>Choose the right move</h3><p>We share practical recommendations—from a product fit to a strategic or tailored solution.</p><span className="step-connector" /></article>
+            <article className="approach-step" id="delivery"><span className="step-number">04</span><span className="step-icon"><ArrowUpRight size={19} /></span><span className="card-overline">BUILD &amp; GROW</span><h3>Put the plan to work</h3><p>If you choose to proceed, we help develop and implement a solution shaped around your business.</p></article>
           </div>
           <div className="approach-foot"><span className="approach-foot-mark">M</span><p>Consultative by design. Specific by intention. Built around how your business works.</p></div>
         </section>
@@ -331,15 +506,15 @@ export default function Home() {
               <p>Choose a direction to explore. We shape the scope, timing and team around your priorities after we understand the need.</p>
             </div>
             <div className="package-cards">
-              <article className="package-card">
+              <article className="package-card" id="package-clarity">
                 <div className="package-index">PATH 01 <span>CLARIFY</span></div><span className="package-icon"><Compass size={20} /></span><h3>Business Clarity</h3><p className="package-intro">For leaders who need a sharper view of what to do next.</p>
                 <div className="package-rule" /><ul><li><Check size={14} />Business profile &amp; needs review</li><li><Check size={14} />Priority opportunity mapping</li><li><Check size={14} />Strategic recommendations</li></ul><div className="package-scope"><span>Scope</span><b>Shaped around your brief</b></div><a href="#first-20" className="package-link">Explore this pathway <ArrowRight size={15} /></a>
               </article>
-              <article className="package-card package-card-featured">
+              <article className="package-card package-card-featured" id="package-systems">
                 <div className="package-index">PATH 02 <span>CONNECT</span></div><span className="package-icon"><Layers3 size={20} /></span><h3>Systems &amp; Growth</h3><p className="package-intro">For businesses ready to align their operations, technology and marketing.</p>
                 <div className="package-rule" /><ul><li><Check size={14} />Technology &amp; process review</li><li><Check size={14} />Software or marketing fit</li><li><Check size={14} />Practical implementation path</li></ul><div className="package-scope"><span>Scope</span><b>Shaped around your priorities</b></div><a href="#first-20" className="package-link">Explore this pathway <ArrowRight size={15} /></a>
               </article>
-              <article className="package-card">
+              <article className="package-card" id="package-innovation">
                 <div className="package-index">PATH 03 <span>CREATE</span></div><span className="package-icon"><Sparkles size={20} /></span><h3>Tailored Innovation</h3><p className="package-intro">For a specific challenge that calls for a purpose-built solution.</p>
                 <div className="package-rule" /><ul><li><Check size={14} />Agentic AI &amp; workflow design</li><li><Check size={14} />Data analysis or virtual R&amp;D</li><li><Check size={14} />Bespoke solution exploration</li></ul><div className="package-scope"><span>Scope</span><b>Explored together, then defined</b></div><a href="#first-20" className="package-link">Explore this pathway <ArrowRight size={15} /></a>
               </article>
